@@ -1,0 +1,11 @@
+# Virtual environment
+venv/
+
+# Data: download from UCI (see README); keep the empty folder
+data/*
+!data/.gitkeep
+
+# Generated files
+retail.db
+*.pkl
+__pycache__/
