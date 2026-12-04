@@ -1,5 +1,10 @@
 # Decision Log
 
+> I wrote this log as I worked, so entries appear in the order I made each decision. Later
+> entries sometimes update earlier ones (for example, D9 changed the product revenue figures
+> first recorded in D8); where that happens, the later entry notes it. Final numbers:
+> 531,203 product rows and £9,732,348.16 net product revenue.
+
 ## Setup
 
 **D0.1 Tools: Python + SQLite + Streamlit**
@@ -29,7 +34,7 @@
 - Options considered:
   - A) Drop them: rejected. Gives gross revenue, but the PDF asks for net.
   - B) Keep and flag: chosen. Matches "net revenue," keeps everything visible, and metrics can filter on the flag.
-  - C) Match to original orders: rejected. No link field, so matching would be guess and check which is too slow for the timebox.
+  - C) Match to original orders: deferred. No link field, so matching would be guess and check which is too slow for the timebox.
 - Caveats: returns reduce revenue in the month they were processed, not the month of the original sale. Some returns are for purchases made before Dec 2010, so they subtract revenue that isn't in the data.
 - Next step with more time: try matching on customer + product + quantity.
 
@@ -118,7 +123,7 @@
 **D7a Data types**
 - Rule: IDs and codes are TEXT even if they look numeric (no math is done on them). Only real quantities/amounts are numeric.
 - invoice_no TEXT (contains "C"/"A" prefixes); stock_code TEXT (letters in codes); description TEXT (whitespace stripped)
-- quantity INTEGER; unit_price REAL; customer_id INTEGER, nullable (fixes 17850.0 float problem); country TEXT
+- quantity INTEGER; unit_price REAL; customer_id TEXT, nullable (see below); country TEXT
 - invoice_date TEXT in ISO format (YYYY-MM-DD HH:MM:SS): SQLite has no date type; ISO sorts correctly and works with strftime. Rejected Unix timestamps (unreadable, need conversion in every query).
 - Derived columns: revenue (quantity x unit_price), invoice_month (YYYY-MM), is_cancelled and is_product as 0/1 (SQLite has no boolean)
 - Column names converted to snake_case (SQL convention, avoids quoting)
@@ -127,19 +132,6 @@
 - customer_id TEXT (changed from INTEGER to follow my "IDs are text" rule). Converted to whole number first, then text, so it's stored as "17850", not "17850.0".
 - Money as REAL (a float): floats can't represent some decimals exactly (0.1 + 0.2 = 0.30000000000000004). Fine for analytics; financial systems store whole pennies or use an exact DECIMAL type.
 - SQLite has only 5 storage types (NULL, INTEGER, REAL, TEXT, BLOB): no native DATE, DECIMAL, or BOOLEAN, unlike MySQL/PostgreSQL. It accepts "DATE" in CREATE TABLE but stores it as text/number underneath. That's a trade-off of its single-file design and a reason to move to PostgreSQL or a warehouse at scale.
-
-Online Retail.xlsx
-      ↓  pipeline.py loads it
-raw_transactions        (untouched copy)
-      ↓  pipeline.py cleans it (D1–D7)
-transactions            (cleaned, with flags + new columns)
-      ↓  metrics_definitions.sql
-product_sales           (view: is_product = 1)
-customer_sales          (view: product_sales with a CustomerID)
-      ↓
-KPI views               (monthly revenue, retention, AOV, customer revenue, top products)
-      ↓
-Streamlit dashboard
 
 **D7b Table and view design: raw layer + cleaned table + views**
 - Structure: raw_transactions (untouched) -> transactions (cleaned, flags, derived columns) -> base views (product_sales, customer_sales) -> KPI views -> dashboard
@@ -156,7 +148,7 @@ Streamlit dashboard
 
 **D8 Pipeline structure: load -> clean -> validate -> load to SQLite -> summary**
 - Source file: loaded from data/Online Retail.xlsx (manually downloaded from UCI). Auto-download deferred; the script stops with download instructions if the file is missing.
-- Only D2 and D3 remove rows; D1 and D4 add flags; D5 and D6 are intentionally handled downstream (drop-vs-flag principle).
+- Only D2 and D3 remove rows; D1 and D4 add flags; D5 and D6 are intentionally handled downstream (drop-vs-flag principle). (D9 later added a third drop step.)
 - Validation runs BEFORE writing to the database; if any check fails, nothing is loaded, so bad data never reaches the dashboard.
 - Re-runnable: tables are replaced (not appended) on every run, so running twice doesn't duplicate data.
 - Cross-check: product row count (531,208) matches the separate exploration script.
