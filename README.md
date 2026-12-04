@@ -2,7 +2,7 @@
 
 End-to-end analytics on the UCI Online Retail dataset (UK online retailer, Dec 2010 - Dec 2011): a Python pipeline that cleans, validates, and loads the data into SQLite, a SQL metrics layer with 5 documented KPIs, and a Streamlit dashboard.
 
-**Time spent:** 3 hours (timebox: 3-4 hours)
+**Time spent:** 3 hours 15 minutes (timebox: 3-4 hours)
 
 ## What works
 
@@ -135,12 +135,12 @@ Two principles guided these choices:
 
 | Task | Approx. time |
 |---|---|
-| Setup and data exploration | 30mins |
+| Setup and data exploration | 35mins |
 | Cleaning decisions + pipeline.py | 50mins |
 | Metrics layer (5 KPIs) + documentation | 45mins |
 | Dashboard + PDF export | 30mins |
-| README and repo | [FILL IN] |
-| **Total** | **[FILL IN]** |
+| README and repo | 35mins |
+| **Total** | **~3hrs 15mins** |
 
 ## Priorities and what I deferred
 
