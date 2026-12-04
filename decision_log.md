@@ -3,12 +3,12 @@
 ## Setup
 
 **D0.1 Tools: Python + SQLite + Streamlit**
-- Why: I already know SQLite and Streamlit, so I could spend my limited time on data correctness instead of learning new tools.
-- Trade-off: SQLite is slower for big analytical queries and its date handling is clunky (uses strftime). Fine at 540K rows.
-- With more time / at scale: move to DuckDB or a real warehouse like BigQuery.
+- Why: I already know SQLite and Streamlit, so rather than learning new tools, I am using my limited time most practically
+- Trade-off: SQLite is slower for big analytical queries and its date handling is clunky. Fine at 540K rows.
+- With more time / at scale: explore using DuckDB or a real warehouse like BigQuery.
 
 **D0.2 Data source: UCI, not Kaggle**
-- Why: UCI matches the assignment's description exactly (2010-2011, ~540K rows, 8 columns) and downloads without an account, so the reviewer can run the pipeline easily.
+- Why: UCI matches the assignment's description exactly (2010-2011, ~540K rows, 8 columns) and downloads without creating an account
 - The Kaggle page describes two years of data, which suggests it may be the larger "Online Retail II" version with different column names.
 
 **D0.3 Explored the raw data before writing any cleaning code**
@@ -29,7 +29,7 @@
 - Options considered:
   - A) Drop them: rejected. Gives gross revenue, but the PDF asks for net.
   - B) Keep and flag: chosen. Matches "net revenue," keeps everything visible, and metrics can filter on the flag.
-  - C) Match to original orders: deferred. No link field, so matching would be guesswork and too slow for the timebox.
+  - C) Match to original orders: rejected. No link field, so matching would be guess and check which is too slow for the timebox.
 - Caveats: returns reduce revenue in the month they were processed, not the month of the original sale. Some returns are for purchases made before Dec 2010, so they subtract revenue that isn't in the data.
 - Next step with more time: try matching on customer + product + quantity.
 
@@ -40,7 +40,7 @@
   - 40 of the 2,515 zero-price rows have a CustomerID (possibly free gifts/promos).
 - Options considered:
   - A) Drop: chosen. No metric needs them; keeps AOV, product quantities, and retention clean.
-  - B) Keep with an is_adjustment flag: rejected. Every metric would have to remember to filter them, and forgetting once would quietly distort AOV (a £0 "order").
+  - B) Keep with an is_adjustment flag: rejected. Every metric would have to remember to filter them, and missing it once would quietly distort AOV (a £0 "order").
 - Why dropping the 40 customer rows is fine: they add no revenue, and receiving a free item isn't a purchase, so excluding them is more correct for retention.
 - Revenue impact: £0 by definition.
 - Found along the way: 2 rows with NEGATIVE price ("Adjust bad debt", -£11,062.06 each, InvoiceNo starts with "A"). These are accounting write-offs, handled in D4 (non-product codes). InvoiceNo prefixes include "A", not just "C".
@@ -58,7 +58,7 @@
 - Options considered:
   - A) Drop: chosen. Standard practice, avoids double-counting, and errs toward slightly under-reporting rather than inflating.
   - B) Keep all: rejected. If they're errors, revenue, AOV, and rankings are inflated.
-  - C) Flag: rejected. No metric wants them, so a flag only adds risk (see principle above).
+  - C) Flag: rejected. No metric wants them, so a flag only adds risk.
 - Caveat: if some duplicates were real sales, revenue is under-reported by at most ~0.2%.
 
 **Principle: when uncertain, don't overstate revenue**
@@ -83,7 +83,7 @@
 - "A" invoices: 3 bad-debt rows (+£11,062, -£11,062, -£11,062; net -£11,062), all code B, so excluded by the list.
 - Caveat: revenue excludes shipping income. A separate shipping metric would be a next step.
 
-"I excluded non-product codes because fees are expenses, not revenue, and mixing them in would make the revenue number wrong, not conservative."
+"I excluded non-product codes because fees are expenses, not revenue, and mixing them in would make the revenue number wrong, not conservative"
 
 **D5 Missing CustomerID: keep rows; include in revenue, AOV, products, and country; exclude only from customer metrics**
 - How it works: ~25% of rows have no CustomerID (likely guest checkouts or unrecorded customers). They're real sales with invoices, products, prices, and countries. We just don't know who bought.
@@ -241,4 +241,3 @@ Streamlit dashboard
 - Partial Dec 2011 shown in grey on the revenue chart.
 - Verified: unfiltered values match the SQL checks exactly (£9,732,348; 45.3%; £492.28; 19,770 orders; £643 median; 4,361 customers).
 - Bug found while testing filters: months appeared out of order in filtered charts (Altair's sort=None is unreliable). Fixed by passing an explicit sort order.
-- Deferred: deploying to Streamlit Community Cloud for a public link; PDF export meets the requirement.
